@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>БУРОВЗРЫВНЫЕ РАБОТЫ — видеоинструктаж</title><meta name="theme-color" content="#1b1f24"><link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#1b1f24;--panel:#252b33;--ink:#f4f4f4;--muted:#9aa4ae;--yel:#ffc20e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.stripe{height:12px;background:repeating-linear-gradient(-45deg,var(--yel) 0 16px,#111 16px 32px)}
+main{max-width:960px;margin:0 auto;padding:20px 16px 40px}
+.top{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.02em}
+h1{color:var(--yel);font-size:clamp(28px,6vw,46px);line-height:1.05;margin:8px 0 4px}
+.kz{color:var(--muted);margin:0 0 16px}
+.lang{display:flex;gap:8px;margin:0 0 14px}
+button{appearance:none;border:2px solid #444;background:transparent;color:var(--ink);border-radius:10px;padding:10px 18px;min-height:44px;font:700 16px system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#111}
+video{width:100%;border-radius:14px;background:#000;display:block}
+ol{background:var(--panel);border-radius:14px;padding:16px 16px 16px 40px;margin:16px 0} li{margin:6px 0} li small{color:var(--muted);display:block}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px} nav a{color:var(--ink);background:var(--panel);border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:600}
+nav a[aria-current]{outline:2px solid var(--yel)}
+</style></head><body><div class="stripe"></div><main>
+<div class="top" id="top">ОХРАНА ТРУДА  ·  БУРОВЗРЫВНЫЕ РАБОТЫ</div>
+<h1 id="h">БУРОВЗРЫВНЫЕ РАБОТЫ</h1><p class="kz" id="sub">Правила для всех, кто находится на карьере</p>
+<div class="lang"><button id="ru" aria-pressed="true">Русский</button><button id="kz" aria-pressed="false">Қазақша</button></div>
+<video id="v" controls playsinline preload="metadata" poster="bvr_poster.jpg" src="bvr_ru.mp4"></video>
+<ol id="rules"></ol>
+<nav><a href="gpm.html">ГПМ</a><a href="ozp.html">Замкнутые пространства</a><a href="ogr.html">Открытые горные работы</a><a href="bvr.html" aria-current=page>БВР</a><a href="../">AR: Работа на высоте</a></nav>
+</main><div class="stripe"></div>
+<script>
+{
+const D = {"ru": {"top": "ОХРАНА ТРУДА  ·  БУРОВЗРЫВНЫЕ РАБОТЫ", "title": "БУРОВЗРЫВНЫЕ РАБОТЫ", "sub": "Правила для всех, кто находится на карьере", "rules": [["Знай сигналы БВР", "1 длинный — Предупредительный · 2 длинных — Боевой · 3 коротких — Отбой"], ["Услышал сигнал — покинь опасную зону", "уйди за границу, указанную постами, или в укрытие"], ["Не возвращайся до сигнала «Отбой»", "увидел невзорвавшийся заряд — не трогай, сообщи"]]}, "kz": {"top": "ЕҢБЕКТІ ҚОРҒАУ  ·  БҰРҒЫЛАУ-ЖАРУ ЖҰМЫСТАРЫ", "title": "БҰРҒЫЛАУ-ЖАРУ ЖҰМЫСТАРЫ", "sub": "Карьердегі барлық адамға арналған ереже", "rules": [["Жару сигналдарын біліңіз", "1 ұзақ — Ескерту · 2 ұзақ — Жауынгерлік · 3 қысқа — Отбой"], ["Сигнал естілді — қауіпті аймақтан шығыңыз", "бекеттер көрсеткен шекарадан тыс немесе паналауға"], ["«Отбой» сигналына дейін қайтпаңыз", "жарылмаған зарядты көрсеңіз — ұстамаңыз, хабарлаңыз"]]}};
+const $ = id => document.getElementById(id), v = $("v");
+function set(l){
+  const d = D[l]; $("ru").setAttribute("aria-pressed", l==="ru"); $("kz").setAttribute("aria-pressed", l==="kz");
+  $("top").textContent = d.top; $("h").textContent = d.title; $("sub").textContent = d.sub;
+  document.documentElement.lang = l==="kz" ? "kk" : "ru";
+  const r = $("rules"); r.innerHTML = "";
+  d.rules.forEach(x => { const li = document.createElement("li"); li.textContent = x[0]; const s = document.createElement("small"); s.textContent = x[1]; li.appendChild(s); r.appendChild(li); });
+  const playing = !v.paused; v.src = "bvr_" + l + ".mp4"; if (playing) v.play().catch(()=>{});
+}
+$("ru").onclick = () => set("ru"); $("kz").onclick = () => set("kz");
+set(location.hash === "#kz" ? "kz" : "ru");
+}
+</script></body></html>
