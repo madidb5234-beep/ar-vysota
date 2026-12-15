@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Работа на высоте — AR-инструктаж</title>
+<style>
+:root{--bg:#1b1f24;--panel:#252b33;--ink:#f4f4f4;--muted:#9aa4ae;--yel:#ffc20e;--red:#e53935;--grn:#3bb273}
+*{box-sizing:border-box}
+html{background:#000}html,body{margin:0;height:100%;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.layer{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--bg);text-align:center}
+.hidden{display:none!important}
+.stripe{position:fixed;left:0;right:0;height:14px;background:repeating-linear-gradient(-45deg,var(--yel) 0 18px,#111 18px 36px)}
+h1{margin:0 0 6px;color:var(--yel);font-size:34px;line-height:1.05}
+p{margin:6px 0;color:var(--muted);max-width:34em}
+.btn{appearance:none;border:0;border-radius:12px;padding:14px 22px;min-height:48px;font:700 17px system-ui,sans-serif;cursor:pointer;background:var(--yel);color:#111;margin:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid #444}
+.lang{display:flex;gap:8px;margin:18px 0 10px}
+.lang button{min-width:110px}
+.lang button[aria-pressed=false]{background:transparent;color:var(--ink);border:2px solid #444}
+#hint{position:fixed;left:12px;right:12px;bottom:18px;z-index:5;background:rgba(0,0,0,.7);border-radius:12px;padding:12px 14px;text-align:center;font-weight:600}
+#topbar{position:fixed;top:10px;right:10px;z-index:6;display:flex;gap:6px}
+#topbar .btn{padding:10px 14px;min-height:44px;font-size:14px;margin:0}
+#quiz .card{background:var(--panel);border-radius:16px;padding:20px;max-width:560px;width:100%;text-align:left}
+#quiz h2{margin:0 0 4px;font-size:15px;color:var(--muted);font-weight:600}
+#quiz h3{margin:0 0 14px;font-size:20px;line-height:1.25}
+.opt{display:block;width:100%;text-align:left;border:2px solid #3a424c;background:#1f242a;color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;font:16px system-ui,sans-serif;cursor:pointer;min-height:48px}
+.opt.ok{border-color:var(--grn);background:#173326}.opt.bad{border-color:var(--red);background:#3a1a1a}
+#fb{min-height:24px;margin-top:6px;font-weight:600}
+#vfull{position:fixed;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center}
+#vfull video{width:100%;max-height:100%}
+#vfull .btn{position:fixed;top:10px;right:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script src="lib/aframe.min.js"></script>
+<script src="lib/mindar-image-aframe.prod.js"></script>
+</head>
+<body>
+
+<div id="start" class="layer">
+  <div class="stripe" style="top:0"></div><div class="stripe" style="bottom:0"></div>
+  <h1 id="t-title">Работа на высоте</h1>
+  <p id="t-sub">AR-видеоинструктаж: наведите камеру на плакат, и ролик появится поверх него.</p>
+  <div class="lang">
+    <button class="btn" id="l-ru" aria-pressed="true">Русский</button>
+    <button class="btn" id="l-kz" aria-pressed="false">Қазақша</button>
+  </div>
+  <button class="btn" id="go" style="font-size:19px;padding:16px 30px">Начать</button>
+  <button class="btn ghost" id="noar">Смотреть без AR</button>
+  <p id="t-cam" style="font-size:14px">Разрешите доступ к камере, когда браузер спросит.</p>
+</div>
+
+<div id="hint" class="hidden">Наведите камеру на плакат</div>
+<div id="topbar" class="hidden"><button class="btn" id="totest">Тест</button></div>
+
+<div id="quiz" class="layer hidden"><div class="card">
+  <h2 id="q-n"></h2><h3 id="q-t"></h3><div id="q-o"></div><div id="fb"></div>
+  <div style="text-align:right;margin-top:10px"><button class="btn hidden" id="q-next"></button></div>
+</div></div>
+
+<div id="vfull" class="hidden"><video id="fv" playsinline controls></video><button class="btn" id="fclose">✕</button></div>
+
+<a-scene id="scene" mindar-image="imageTargetSrc: target.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001"
+  color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" embedded
+  style="position:fixed;inset:0;width:100%;height:100%">
+  <a-assets><video id="vid" src="video_ru.mp4" preload="auto" playsinline webkit-playsinline crossorigin="anonymous"></video></a-assets>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity id="tgt" mindar-image-target="targetIndex: 0">
+    <a-plane color="#000" width="1.04" height="0.62" position="0 0 0.005"></a-plane>
+    <a-video src="#vid" width="1" height="0.5625" position="0 0 0.01"></a-video>
+  </a-entity>
+</a-scene>
+
+<script>
+{
+const T = {
+  ru: {title:"Работа на высоте", sub:"AR-видеоинструктаж: наведите камеру на плакат, и ролик появится поверх него.", go:"Начать", noar:"Смотреть без AR",
+       cam:"Разрешите доступ к камере, когда браузер спросит.", hint:"Наведите камеру на плакат", playing:"Смотрите ролик. Держите плакат в кадре.",
+       test:"Тест", qn:"Вопрос", of:"из", next:"Далее", finish:"Готово", right:"Верно!", wrong:"Неверно. Правильный ответ выделен зелёным.",
+       res:(s,n)=>`Результат: ${s} из ${n}`, pass:"Тест пройден. Работайте безопасно!", fail:"Пересмотрите ролик и пройдите тест ещё раз.",
+       again:"Пройти ещё раз", back:"К ролику", camerr:"Камера недоступна. Откройте страницу в Chrome или Safari по HTTPS, либо смотрите без AR.",
+       Q:[{t:"Под каким углом к горизонту устанавливают приставную лестницу?",o:["60°","75°","90°"],a:1},
+          {t:"Можно ли работать со ступеней приставной лестницы без страховочной привязи на высоте более 1,8 м?",o:["Можно, если работа короткая","Можно, если внизу стоит напарник","Категорически запрещено"],a:2},
+          {t:"Что обязательно должно быть на подмостях и лестнице перед допуском к работе?",o:["Наклейка производителя","Бирка об испытании и дата следующего освидетельствования","Свежая покраска"],a:1}]},
+  kz: {title:"Биіктіктегі жұмыс", sub:"AR-бейненұсқаулық: камераны плакатқа бағыттаңыз, бейне плакаттың үстінде пайда болады.", go:"Бастау", noar:"AR-сыз көру",
+       cam:"Браузер сұрағанда камераға рұқсат беріңіз.", hint:"Камераны плакатқа бағыттаңыз", playing:"Бейнені көріңіз. Плакатты кадрда ұстаңыз.",
+       test:"Тест", qn:"Сұрақ", of:"/", next:"Келесі", finish:"Дайын", right:"Дұрыс!", wrong:"Қате. Дұрыс жауап жасылмен белгіленген.",
+       res:(s,n)=>`Нәтиже: ${s} / ${n}`, pass:"Тест тапсырылды. Қауіпсіз жұмыс істеңіз!", fail:"Бейнені қайта көріп, тестті қайта тапсырыңыз.",
+       again:"Қайта тапсыру", back:"Бейнеге оралу", camerr:"Камера қолжетімсіз. Бетті Chrome немесе Safari-де HTTPS арқылы ашыңыз немесе AR-сыз көріңіз.",
+       Q:[{t:"Тіреме сатыны көкжиекке қандай бұрышпен орнатады?",o:["60°","75°","90°"],a:1},
+          {t:"1,8 м-ден жоғары биіктікте сақтандыру белбеуінсіз тіреме сатының басқыштарынан жұмыс істеуге бола ма?",o:["Болады, егер жұмыс қысқа болса","Болады, егер төменде серіктес тұрса","Қатаң тыйым салынады"],a:2},
+          {t:"Жұмысқа рұқсат алдында төсеме мен сатыда міндетті түрде не болуы керек?",o:["Өндірушінің жапсырмасы","Сынақ туралы бирка және келесі куәландыру күні","Жаңа бояу"],a:1}]}
+};
+let L = "ru", started = false, qi = 0, score = 0;
+const $ = id => document.getElementById(id);
+const vid = $("vid"), fv = $("fv"), scene = $("scene");
+
+function setLang(l){
+  L = l; const t = T[l];
+  $("l-ru").setAttribute("aria-pressed", l==="ru"); $("l-kz").setAttribute("aria-pressed", l==="kz");
+  $("t-title").textContent = t.title; $("t-sub").textContent = t.sub; $("go").textContent = t.go;
+  $("noar").textContent = t.noar; $("t-cam").textContent = t.cam; $("hint").textContent = t.hint; $("totest").textContent = t.test;
+  document.documentElement.lang = l === "kz" ? "kk" : "ru";
+  vid.src = `video_${l}.mp4`; vid.load();
+}
+$("l-ru").onclick = () => setLang("ru"); $("l-kz").onclick = () => setLang("kz");
+
+$("go").onclick = async () => {
+  // unlock playback with sound on iOS/Android (needs a tap)
+  try { await vid.play(); vid.pause(); vid.currentTime = 0; } catch(e) {}
+  $("start").classList.add("hidden"); $("hint").classList.remove("hidden"); $("topbar").classList.remove("hidden");
+  try { await scene.systems["mindar-image-system"].start(); started = true; }
+  catch(e){ $("hint").textContent = T[L].camerr; }
+};
+
+const tgt = $("tgt");
+tgt.addEventListener("targetFound", () => { $("hint").textContent = T[L].playing; vid.play().catch(()=>{}); });
+tgt.addEventListener("targetLost",  () => { $("hint").textContent = T[L].hint; vid.pause(); });
+vid.addEventListener("ended", () => openQuiz());
+
+$("noar").onclick = () => { fv.src = `video_${L}.mp4`; $("vfull").classList.remove("hidden"); fv.play().catch(()=>{}); };
+$("fclose").onclick = () => { fv.pause(); $("vfull").classList.add("hidden"); };
+fv.addEventListener("ended", () => { $("vfull").classList.add("hidden"); openQuiz(); });
+$("totest").onclick = () => { vid.pause(); openQuiz(); };
+
+function openQuiz(){ qi = 0; score = 0; $("quiz").classList.remove("hidden"); showQ(); }
+function showQ(){
+  const t = T[L], q = t.Q[qi];
+  $("q-n").textContent = `${t.qn} ${qi+1} ${t.of} ${t.Q.length}`; $("q-t").textContent = q.t; $("fb").textContent = "";
+  $("q-next").classList.add("hidden");
+  const box = $("q-o"); box.innerHTML = "";
+  q.o.forEach((o, i) => {
+    const b = document.createElement("button"); b.className = "opt"; b.textContent = o;
+    b.onclick = () => {
+      [...box.children].forEach(c => c.disabled = true);
+      box.children[q.a].classList.add("ok");
+      if (i === q.a) { score++; $("fb").textContent = t.right; $("fb").style.color = "var(--grn)"; }
+      else { b.classList.add("bad"); $("fb").textContent = t.wrong; $("fb").style.color = "var(--red)"; }
+      const n = $("q-next"); n.textContent = qi < t.Q.length - 1 ? t.next : t.finish; n.classList.remove("hidden"); n.focus();
+    };
+    box.appendChild(b);
+  });
+}
+$("q-next").onclick = () => { const t = T[L]; if (qi < t.Q.length - 1) { qi++; showQ(); } else showRes(); };
+function showRes(){
+  const t = T[L], n = t.Q.length, ok = score === n;
+  $("q-n").textContent = t.res(score, n); $("q-t").textContent = ok ? t.pass : t.fail;
+  $("fb").textContent = "";
+  const box = $("q-o"); box.innerHTML = "";
+  const a = document.createElement("button"); a.className = "btn"; a.textContent = t.again; a.onclick = openQuiz;
+  const b = document.createElement("button"); b.className = "btn ghost"; b.textContent = t.back;
+  b.onclick = () => { $("quiz").classList.add("hidden"); vid.currentTime = 0; };
+  box.append(a, b); $("q-next").classList.add("hidden");
+}
+setLang("ru");
+}
+</script>
+</body>
+</html>
