@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Работа на высоте — AR-инструктаж</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1f24">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Высота AR">
 <style>
 :root{--bg:#1b1f24;--panel:#252b33;--ink:#f4f4f4;--muted:#9aa4ae;--yel:#ffc20e;--red:#e53935;--grn:#3bb273}
 *{box-sizing:border-box}
@@ -48,6 +56,9 @@ p{margin:6px 0;color:var(--muted);max-width:34em}
   <button class="btn" id="go" style="font-size:19px;padding:16px 30px">Начать</button>
   <button class="btn ghost" id="noar">Смотреть без AR</button>
   <p id="t-cam" style="font-size:14px">Разрешите доступ к камере, когда браузер спросит.</p>
+  <button class="btn ghost hidden" id="inst">Установить приложение</button>
+  <p id="ios" class="hidden" style="font-size:14px"></p>
+  <p id="off" style="font-size:13px"></p>
 </div>
 
 <div id="hint" class="hidden">Наведите камеру на плакат</div>
@@ -95,7 +106,7 @@ let L = "ru", started = false, qi = 0, score = 0;
 const $ = id => document.getElementById(id);
 const vid = $("vid"), fv = $("fv"), scene = $("scene");
 
-function setLang(l){
+var setLang = function(l){
   L = l; const t = T[l];
   $("l-ru").setAttribute("aria-pressed", l==="ru"); $("l-kz").setAttribute("aria-pressed", l==="kz");
   $("t-title").textContent = t.title; $("t-sub").textContent = t.sub; $("go").textContent = t.go;
@@ -151,6 +162,23 @@ function showRes(){
   const b = document.createElement("button"); b.className = "btn ghost"; b.textContent = t.back;
   b.onclick = () => { $("quiz").classList.add("hidden"); vid.currentTime = 0; };
   box.append(a, b); $("q-next").classList.add("hidden");
+}
+// ---- приложение (PWA): установка и офлайн ----
+const I = {ru:{inst:"Установить приложение", ios:"Чтобы установить: «Поделиться» → «На экран Домой».", off:"Приложение готово к работе без интернета."},
+           kz:{inst:"Қосымшаны орнату", ios:"Орнату үшін: «Бөлісу» → «Басты экранға».", off:"Қосымша интернетсіз жұмыс істеуге дайын."}};
+let deferred = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (!standalone) $("inst").classList.remove("hidden"); });
+$("inst").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("inst").classList.add("hidden"); };
+window.addEventListener("appinstalled", () => $("inst").classList.add("hidden"));
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (isIOS && !standalone) $("ios").classList.remove("hidden");
+let offReady = false;
+function pwaText(){ const t = I[L]; $("inst").textContent = t.inst; $("ios").textContent = t.ios; $("off").textContent = offReady ? t.off : ""; }
+const _setLang = setLang; setLang = l => { _setLang(l); pwaText(); };
+$("l-ru").onclick = () => setLang("ru"); $("l-kz").onclick = () => setLang("kz");
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { offReady = true; pwaText(); }).catch(() => {});
 }
 setLang("ru");
 }
